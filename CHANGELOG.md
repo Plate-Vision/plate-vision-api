@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Passed focused providers to the plate/parking/vehicle processing path and removed an unnecessary service-level forward reference.
 - Extracted per-plate processing, reused common parking input data, flattened guard clauses and simplified save returns.
 - Replaced literal HTTP codes with Nest HttpStatus constants without changing response codes or messages.
+- Replaced the repeated customer-type conditionals in the document validator with a single rule table (digits and message per type), keeping the same results and messages.
 - Applied the existing formatter and resolved lint failures and unused imports across the source tree; database SQL remains unchanged.
 
 ### Fixed
