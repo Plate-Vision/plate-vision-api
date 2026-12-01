@@ -1,16 +1,18 @@
-import { HttpException } from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 
 import { CustomerRepository } from '@modules/customer/infra/repositories/customer.repository';
 import { CustomerEntity } from '../../entities/customer.entity';
 import { QueryRunner } from 'typeorm';
 import { validate as isUUID } from 'uuid';
 
+const CUSTOMER_NOT_FOUND = 'Cliente não encontrado';
+
 export class FindOneCustomerProvider {
   public constructor(private readonly customerRepository: CustomerRepository) {}
 
   public async execute(data: { uuid: string }): Promise<CustomerEntity> {
     if (!isUUID(data.uuid)) {
-      throw new HttpException('Cliente não encontrado', 404);
+      throw this.notFound();
     }
 
     const customer = await this.customerRepository.manager.findOne({
@@ -20,31 +22,35 @@ export class FindOneCustomerProvider {
       relations: ['userCreated', 'userUpdated'],
     });
 
-    if (customer) return customer;
-
-    throw new HttpException('Cliente não encontrado', 404);
+    return this.existing(customer);
   }
 
   public async executeById(data: {
     id: number;
     queryRunner?: QueryRunner;
   }): Promise<CustomerEntity> {
-    let customer: CustomerEntity | null;
+    const customer = await this.findById(data.id, data.queryRunner);
+    return this.existing(customer);
+  }
 
-    if (data.queryRunner) {
-      customer = await data.queryRunner.manager.findOne(CustomerEntity, {
-        where: { id: data.id },
-      });
-    } else {
-      customer = await this.customerRepository.manager.findOne({
-        where: { id: data.id },
-      });
+  private findById(
+    id: number,
+    queryRunner?: QueryRunner,
+  ): Promise<CustomerEntity | null> {
+    if (queryRunner) {
+      return queryRunner.manager.findOne(CustomerEntity, { where: { id } });
     }
+    return this.customerRepository.manager.findOne({ where: { id } });
+  }
 
-    if (customer) {
-      return customer;
+  private existing(customer: CustomerEntity | null): CustomerEntity {
+    if (!customer) {
+      throw this.notFound();
     }
+    return customer;
+  }
 
-    throw new HttpException('Cliente não encontrado', 404);
+  private notFound(): HttpException {
+    return new HttpException(CUSTOMER_NOT_FOUND, HttpStatus.NOT_FOUND);
   }
 }
